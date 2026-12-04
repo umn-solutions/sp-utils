@@ -2,7 +2,6 @@ import {
   Text,
   Container,
   Card,
-  Image,
   Router,
 } from '../../../libs/nofbiz/nofbiz.base.js';
 import { getMissionStatus, isRegistrationOpen, statusBadge } from '../../../utils/status.js';
@@ -13,6 +12,8 @@ import {
   spotsLeft,
   MISSION_IMAGE_PLACEHOLDER,
 } from '../../../utils/missions.js';
+import { FallbackImage } from '../../../utils/fallbackImage.js';
+import { missionSdgs } from '../../../utils/sdgs.js';
 
 // ---------------------------------------------------------------------------
 // str -- exported; used by filters.js
@@ -21,6 +22,15 @@ import {
 /** Coerces null/undefined to empty string. */
 export function str(v) {
   return v == null ? '' : String(v);
+}
+
+// ---------------------------------------------------------------------------
+// sdgTags -- exported; used by the detail hero
+// ---------------------------------------------------------------------------
+
+/** One tag span per goal set on the mission (empty array when none). */
+export function sdgTags(item) {
+  return missionSdgs(item).map((goal) => new Text(goal, { type: 'span', class: 'mission-tag' }));
 }
 
 // ---------------------------------------------------------------------------
@@ -51,11 +61,7 @@ export function chip(label, value) {
 export function buildMissionCard(item, imageUrl, acceptedCount) {
   const title = missionDisplayTitle(item);
 
-  // SDG tags
-  const tagSpans = [];
-  if (item.SDG1) tagSpans.push(new Text(str(item.SDG1), { type: 'span', class: 'mission-tag' }));
-  if (item.SDG2) tagSpans.push(new Text(str(item.SDG2), { type: 'span', class: 'mission-tag' }));
-  if (item.SDG3) tagSpans.push(new Text(str(item.SDG3), { type: 'span', class: 'mission-tag' }));
+  const tagSpans = sdgTags(item);
 
   const computedStatus = getMissionStatus(item);
 
@@ -75,10 +81,10 @@ export function buildMissionCard(item, imageUrl, acceptedCount) {
   const regOpen = isRegistrationOpen(item);
   const registerByText = deadline && regOpen ? `Register by ${formatDate(deadline)}` : '';
 
-  const img = new Image(imageUrl || MISSION_IMAGE_PLACEHOLDER, {
+  const img = new FallbackImage(imageUrl, {
     class: 'mission-card-img',
     alt: title || 'Mission image',
-  });
+  }, MISSION_IMAGE_PLACEHOLDER);
 
   const cardBody = new Container(
     [

@@ -1,14 +1,15 @@
 // Project-specific setup data generator.
 // Re-apply this customisation if update-environment overwrites the setup files.
 
-import { searchUsers, SystemError } from '../app/libs/nofbiz/nofbiz.base.js';
+import { searchUsers, SystemError, __dayjs } from '../app/libs/nofbiz/nofbiz.base.js';
 import { log } from './log.js';
 import {
-  MISSIONS_LIST, REGISTRATIONS_LIST, PROFILES_LIST, DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER,
+  MISSIONS_LIST, REGISTRATIONS_LIST, PROFILES_LIST, SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER,
 } from '../app/utils/constants.js';
-import { uploadFile, listFolderFiles } from '../app/utils/documents.js';
+import { listFolderFiles } from '../app/utils/documents.js';
 import { SITE_CONTENT_LIST, SITE_CONTENT } from '../app/utils/siteContentDefaults.js';
 import { buildMissionTitle, getCreatedItemId } from '../app/utils/missions.js';
+import { MISSION_SDG_FIELDS } from '../app/utils/sdgs.js';
 import { createRegistration, REG_STATUSES, REGISTRATION_MODES, DIETARY_OPTIONS } from '../app/utils/registrations.js';
 
 // -- Generic helpers (preserved from framework template) ---------------------
@@ -36,11 +37,10 @@ function weightedPick(entries) {
   return entries[entries.length - 1][0];
 }
 
+// Local calendar date (YYYY-MM-DD) a random number of days from today;
+// toISOString() would give the UTC date, a day off near midnight.
 function randomDateISO(minDays, maxDays) {
-  const offset = rand(minDays, maxDays);
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
+  return __dayjs().add(rand(minDays, maxDays), 'day').format('YYYY-MM-DD');
 }
 
 // genId is kept from the framework template for future use (e.g. UUID fields).
@@ -133,7 +133,7 @@ const ORGS = [
   },
   {
     name: 'Associacao Fauna e Flora',
-    description: 'An animal welfare and wildlife group running adoption, rescue and habitat protection initiatives.',
+    description: 'An animal welfare and wildlife group running adoption, rescue and habitat protection projects.',
     website: 'https://faunaflora.example.org',
     poc: 'Elena Castro (elena.castro@faunaflora.example.org)',
   },
@@ -655,9 +655,7 @@ export async function generateData(siteApi, count) {
       MissionName: template.name,
       MissionDescription: template.description,
       VolunteerExpectations: template.expectations,
-      SDG1: sdgPicked[0] || '',
-      SDG2: sdgPicked[1] || '',
-      SDG3: sdgPicked[2] || '',
+      ...Object.fromEntries(MISSION_SDG_FIELDS.map((field, i) => [field, sdgPicked[i] || ''])),
       StrategicPriority: theme.priority,
       MissionLocation: pick(LOCATIONS),
       TransportationIncluded: Math.random() < 0.4 ? 'Yes' : 'No',
@@ -807,33 +805,26 @@ function loadDataset() {
   });
 }
 
-async function uploadSampleImages(names) {
-  const tally = { created: 0, skipped: 0, failed: 0 };
-  let existing = new Set();
+// The sample images ship as site files in SiteAssets/media/missions/ -- the
+// same Site Assets folder the app reads mission images from -- so there is
+// nothing to upload; this only reports images that were not deployed.
+async function checkSampleImages(names) {
+  let present = new Set();
   try {
-    const files = await listFolderFiles(DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER);
-    existing = new Set(files.map(f => f.name.toLowerCase()));
+    const files = await listFolderFiles(SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER);
+    present = new Set(files.map(f => f.name.toLowerCase()));
   } catch (e) {
-    console.warn('[generate.uploadSampleImages] could not list existing images, uploading all', e);
-    log('Could not list existing images (folder may not exist yet); uploading all.', 'info');
+    console.warn('[generate.checkSampleImages] could not list the mission images folder', e);
   }
-  for (const name of names) {
-    if (existing.has(name.toLowerCase())) { tally.skipped++; continue; }
-    try {
-      const res = await fetch(new URL(`./mock-library/media/missions/${name}`, import.meta.url));
-      if (!res.ok) throw new SystemError('SampleDataError', `HTTP ${res.status} reading ${name}`, { breaksFlow: false });
-      const blob = await res.blob();
-      const file = new File([blob], name, { type: blob.type || 'image/svg+xml' });
-      await uploadFile(DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, file, { fileName: name });
-      tally.created++;
-      log(`Image uploaded: ${name}`, 'success');
-    } catch (e) {
-      console.error('[generate.uploadSampleImages] upload failed', { name, e });
-      log(`Image failed: ${name} -- ${e.message || e}`, 'error');
-      tally.failed++;
-    }
+  const missing = names.filter(name => !present.has(name.toLowerCase()));
+  if (missing.length > 0) {
+    log(
+      `${missing.length} sample image(s) not found in ${SITE_ASSETS_LIBRARY_TITLE}/${MISSION_IMAGES_FOLDER}: ${missing.join(', ')}. `
+      + `Copy site/SiteAssets/${MISSION_IMAGES_FOLDER}/ into the ${SITE_ASSETS_LIBRARY_TITLE} library; those missions show the placeholder image until then.`,
+      'error',
+    );
   }
-  return tally;
+  return { present: names.length - missing.length, missing: missing.length };
 }
 
 export async function loadSampleData(siteApi) {
@@ -872,7 +863,7 @@ export async function loadSampleData(siteApi) {
 
   // 1) Images referenced by the dataset missions.
   const imageNames = [...new Set(missions.map(m => String(m.ImageFile || '').trim()).filter(Boolean))];
-  const images = await uploadSampleImages(imageNames);
+  const images = await checkSampleImages(imageNames);
 
   // 2) Profiles (Title = email).
   const profileTitles = new Set(existingProfiles.map(p => String(p.Title || '').toLowerCase()));
@@ -915,10 +906,10 @@ export async function loadSampleData(siteApi) {
   }
   const regsCreated = await runBatch(regItems, item => createRegistration(regsApi, item), 10, 'Registrations');
 
-  const failures = images.failed + (newProfiles.length - profilesCreated)
+  const failures = (newProfiles.length - profilesCreated)
     + (toCreate.length - missionsCreated) + (regItems.length - regsCreated);
   log(
-    `Done. Images ${images.created} uploaded / ${images.skipped} skipped; profiles ${profilesCreated} created / ${profiles.length - newProfiles.length} skipped; `
+    `Done. Images ${images.present} found / ${images.missing} missing; profiles ${profilesCreated} created / ${profiles.length - newProfiles.length} skipped; `
     + `missions ${missionsCreated} created / ${missions.length - toCreate.length} skipped; registrations ${regsCreated} created / ${regsSkipped} skipped; failures: ${failures}.`,
     failures > 0 ? 'error' : 'success',
   );

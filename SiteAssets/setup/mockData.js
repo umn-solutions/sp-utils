@@ -57,13 +57,14 @@ window.SPARC_MOCK_LISTS = {
   },
 
   'Missions': (function () {
-    // Date helper: returns ISO YYYY-MM-DD for today + n days.
-    // Using a fixed base date so the seed is reproducible; adjust to
-    // today's date to keep relative states correct during development.
+    // Date helper: local calendar date (YYYY-MM-DD) n days from today, so the
+    // computed statuses stay correct whenever the data is loaded.
+    // (toISOString() would give the UTC date, a day off near midnight.)
     var daysFromNow = function (n) {
       var d = new Date();
       d.setDate(d.getDate() + n);
-      return d.toISOString().slice(0, 10);
+      var pad = function (v) { return (v < 10 ? '0' : '') + v; };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     };
 
     // Status mapping for reference:
@@ -86,9 +87,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Maria Santos (maria.santos@greenroots.example.org)',
           MissionName: 'Urban Tree Planting',
           MissionDescription: 'Help plant native trees along city streets and small parks to expand shade and improve air quality. Volunteers dig, plant, mulch and water under guidance from local horticulturalists.',
-          SDG1: 'Climate Action',
-          SDG2: 'Life on Land',
-          SDG3: '',
+          SDGPrimary: 'Climate Action',
+          SDGSecondary: 'Life on Land',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Environment',
           MissionLocation: 'Parque das Nacoes, Lisbon',
@@ -124,9 +125,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Tiago Pereira (tiago@cityfoodbank.example.org)',
           MissionName: 'Weekend Meal Packing',
           MissionDescription: 'Sort donated goods and assemble balanced food parcels for distribution to local families. Fast-paced and rewarding work in a warehouse setting.',
-          SDG1: 'Zero Hunger',
-          SDG2: 'No Poverty',
-          SDG3: 'Partnerships for the Goals',
+          SDGPrimary: 'Zero Hunger',
+          SDGSecondary: 'No Poverty',
+          SDGTertiary: 'Partnerships for the Goals',
           SDGOther: '',
           StrategicPriority: 'Community',
           MissionLocation: 'Rua do Bolhao 25, Porto',
@@ -163,9 +164,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Ana Reis (ana.reis@codeforward.example.org)',
           MissionName: 'Digital Skills Workshop',
           MissionDescription: 'Lead small groups of teenagers through an introductory web development session. You will guide exercises, answer questions and share your professional experience.',
-          SDG1: 'Quality Education',
-          SDG2: 'Decent Work and Economic Growth',
-          SDG3: '',
+          SDGPrimary: 'Quality Education',
+          SDGSecondary: 'Decent Work and Economic Growth',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Education',
           MissionLocation: 'Calle Gran Via 40, Madrid',
@@ -201,9 +202,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Rui Costa (rui@coastlinecare.example.org)',
           MissionName: 'Beach Cleanup',
           MissionDescription: 'Join a team removing litter and plastics from the shoreline, sorting waste for recycling and recording data on what is collected.',
-          SDG1: 'Life Below Water',
-          SDG2: 'Climate Action',
-          SDG3: 'Responsible Consumption and Production',
+          SDGPrimary: 'Life Below Water',
+          SDGSecondary: 'Climate Action',
+          SDGTertiary: 'Responsible Consumption and Production',
           SDGOther: '',
           StrategicPriority: 'Environment',
           MissionLocation: 'Praia do Guincho, Cascais',
@@ -240,9 +241,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Sofia Marques (sofia@brightminds.example.org)',
           MissionName: 'Student Mentoring',
           MissionDescription: 'Mentor a final-year student over several online sessions, offering guidance on study habits, career choices and confidence building.',
-          SDG1: 'Quality Education',
-          SDG2: 'Reduced Inequalities',
-          SDG3: '',
+          SDGPrimary: 'Quality Education',
+          SDGSecondary: 'Reduced Inequalities',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Education',
           MissionLocation: 'Online',
@@ -278,9 +279,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Pedro Alves (pedro@shelterhands.example.org)',
           MissionName: 'Shelter Renovation Day',
           MissionDescription: 'Repaint rooms, assemble furniture and carry out small repairs to refresh a shelter for families in transition.',
-          SDG1: 'Sustainable Cities and Communities',
-          SDG2: 'No Poverty',
-          SDG3: '',
+          SDGPrimary: 'Sustainable Cities and Communities',
+          SDGSecondary: 'No Poverty',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Community',
           MissionLocation: 'Carrer de Sants 120, Barcelona',
@@ -317,9 +318,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Ines Lopes (ines@silvercompanions.example.org)',
           MissionName: 'Companionship Visits',
           MissionDescription: 'Spend time with residents at a care home, sharing conversation, games and a friendly presence.',
-          SDG1: 'Good Health and Well-being',
-          SDG2: 'Reduced Inequalities',
-          SDG3: '',
+          SDGPrimary: 'Good Health and Well-being',
+          SDGSecondary: 'Reduced Inequalities',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Community',
           MissionLocation: 'Avenida da Liberdade 200, Braga',
@@ -356,9 +357,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Carla Nunes (carla@riverguardians.example.org)',
           MissionName: 'River Cleanup and Monitoring',
           MissionDescription: 'Remove waste from riverbanks and help take simple water quality measurements that feed into a regional monitoring programme.',
-          SDG1: 'Clean Water and Sanitation',
-          SDG2: 'Climate Action',
-          SDG3: 'Life Below Water',
+          SDGPrimary: 'Clean Water and Sanitation',
+          SDGSecondary: 'Climate Action',
+          SDGTertiary: 'Life Below Water',
           SDGOther: '',
           StrategicPriority: 'Environment',
           MissionLocation: 'Paseo de Guadalquivir, Seville',
@@ -395,9 +396,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Hugo Cardoso (hugo@sustainapplab.example.org)',
           MissionName: 'App Development Sprint',
           MissionDescription: 'Join a focused sprint to build a mobile-friendly data entry tool for field surveyors. Work covers UI design, API integration and testing.',
-          SDG1: 'Climate Action',
-          SDG2: 'Life on Land',
-          SDG3: '',
+          SDGPrimary: 'Climate Action',
+          SDGSecondary: 'Life on Land',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Environment',
           MissionLocation: 'Online',
@@ -434,9 +435,9 @@ window.SPARC_MOCK_LISTS = {
           PointOfContact: 'Ines Rocha (ines@openshelves.example.org)',
           MissionName: 'Community Reading Hour',
           MissionDescription: 'Read aloud to children and help adult learners practise their reading in weekly small-group sessions. Volunteers also help sort and shelve donated books.',
-          SDG1: 'Quality Education',
-          SDG2: 'Reduced Inequalities',
-          SDG3: '',
+          SDGPrimary: 'Quality Education',
+          SDGSecondary: 'Reduced Inequalities',
+          SDGTertiary: '',
           SDGOther: '',
           StrategicPriority: 'Education',
           MissionLocation: 'Biblioteca de Alcantara, Lisbon',
@@ -593,9 +594,19 @@ window.SPARC_MOCK_LISTS = {
     return { items: items, fields: [], nextId: nextId };
   })(),
 
-  // SiteContent is intentionally empty -- local dev shows defaults.
-  // To test an override, run: SPInterceptor.store.lists.SiteContent.items.push({ Id: 1, Title: 'home.hero.title', Content: 'Your custom headline', Placement: '' })
-  'SiteContent': { items: [], fields: [], nextId: 1 },
+  // SiteContent: local dev shows the defaults, except the homepage resource
+  // links and pop-up image, which default to blank (item hidden). These rows
+  // only feed the local mock; Load sample data does not write SiteContent.
+  // To test another override, run: SPInterceptor.store.lists.SiteContent.items.push({ Id: 9, Title: 'home.hero.title', Content: 'Your custom headline', Placement: '' })
+  'SiteContent': {
+    items: [
+      { Id: 1, Title: 'home.resources.procedures.url', Content: 'https://example.com/volunteering-procedures', Placement: '' },
+      { Id: 2, Title: 'home.resources.start.image',    Content: 'how-to-start-volunteering.svg',              Placement: '' },
+      { Id: 3, Title: 'home.resources.newsletter.url', Content: 'https://example.com/volunteering-newsletter', Placement: '' },
+    ],
+    fields: [],
+    nextId: 4,
+  },
 
   // VolunteerHours: empty until hours are imported via the Hours import tool.
   // Populate manually via the console to test KPI fallback:

@@ -18,6 +18,7 @@ import {
   FormField,
   FormSchema,
   Router,
+  SystemError,
   __zod as z,
   extractComboBoxValue,
 } from '../../../../libs/nofbiz/nofbiz.base.js';
@@ -37,7 +38,7 @@ import { getMissionStatus, isMissionHidden, statusBadge, MISSION_STATUSES } from
 import { getMissionRegistrations, REG_STATUSES } from '../../../../utils/registrations.js';
 import { deleteFile } from '../../../../utils/documents.js';
 import { createImageField } from '../../../../utils/imageField.js';
-import { MISSIONS_LIST, REGISTRATIONS_LIST, DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER } from '../../../../utils/constants.js';
+import { MISSIONS_LIST, REGISTRATIONS_LIST, SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER } from '../../../../utils/constants.js';
 
 export default defineRoute(async (config) => {
   setPageTitle(config, 'Mission editor');
@@ -528,7 +529,7 @@ export default defineRoute(async (config) => {
         // Delete old image file after successful item update
         if (newFileName && oldImageFile && oldImageFile !== newFileName) {
           try {
-            await deleteFile(DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, oldImageFile);
+            await deleteFile(SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, oldImageFile);
           } catch (err) {
             console.warn('[admin/missions/edit] old image delete failed (non-fatal)', err);
           }
@@ -579,11 +580,13 @@ export default defineRoute(async (config) => {
         if (imgField.file && newId) {
           try {
             const fileName = await uploadMissionImage(imgField.file, newId);
-            // Need a fresh etag from SP after the initial create if we didn't get one
-            const etagForUpdate = newEtag || (await getMissionById(newId)?.['odata.etag']);
-            if (etagForUpdate) {
-              await missionsApi.updateItem(newId, { ImageFile: fileName }, etagForUpdate);
+            // SharePoint create responses carry no odata.etag (spPOST asks for
+            // odata=nometadata), so read the new item back for its etag.
+            const etagForUpdate = newEtag || (await getMissionById(newId))?.['odata.etag'];
+            if (!etagForUpdate) {
+              throw new SystemError('MissionImageLinkError', `Could not read mission ${newId} back to attach its image`, { breaksFlow: false });
             }
+            await missionsApi.updateItem(newId, { ImageFile: fileName }, etagForUpdate);
             imgField.setCurrent(await missionImageUrl({ ImageFile: fileName }));
           } catch (err) {
             console.error('[admin/missions/edit] image upload after create failed', err);

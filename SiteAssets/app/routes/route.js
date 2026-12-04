@@ -3,6 +3,8 @@ import {
   Container,
   Image,
   LinkButton,
+  Button,
+  Dialog,
   Toast,
   Router,
   CurrentUser,
@@ -10,14 +12,15 @@ import {
   escapeHtml,
   resolvePath,
 } from '../libs/nofbiz/nofbiz.base.js';
-import { formatNumber, makeFigure } from '../utils/figures.js';
+import { makeFigure } from '../utils/figures.js';
 import { pageShell, setPageTitle } from '../utils/layout.js';
-import { loadSiteContent, toParagraphs } from '../utils/siteContent.js';
-import { SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER, HOME_RESOURCES_FOLDER } from '../utils/constants.js';
-import { listFolderFiles, buildFileUrl } from '../utils/documents.js';
+import { loadSiteContent, toParagraphs, siteContentImageUrl } from '../utils/siteContent.js';
+import { SITE_ASSETS_LIBRARY_TITLE, HOME_RESOURCES_FOLDER } from '../utils/constants.js';
+import { listFolderFiles } from '../utils/documents.js';
 import { loadPlatformKPIs } from '../utils/kpis.js';
 import { getMissionStatus, isMissionHidden, MISSION_STATUSES, statusBadge } from '../utils/status.js';
-import { missionDisplayTitle, formatMissionDates, missionImageUrl, sortMissions, visibleMissions } from '../utils/missions.js';
+import { missionDisplayTitle, formatMissionDates, missionImageUrl, sortMissions, visibleMissions, MISSION_IMAGE_PLACEHOLDER } from '../utils/missions.js';
+import { FallbackImage } from '../utils/fallbackImage.js';
 
 export default defineRoute(async (config) => {
   setPageTitle(config, 'Home');
@@ -40,25 +43,12 @@ export default defineRoute(async (config) => {
   // Phase 2: resolve image file URLs now that we have content keys.
   const ABOUT_PLACEHOLDER = resolvePath('@/media/about-placeholder.svg');
 
-  const heroFileName = t.raw('home.hero.image').trim();
-  const bannerFileName = t.raw('home.banner.image').trim();
-  const aboutFileName = t.raw('home.about.image').trim();
-
-  const [heroImageSrc, bannerImageSrc, aboutImageSrc] = await Promise.all([
-    // Hero image: null when not configured -- no placeholder is shown.
-    heroFileName
-      ? buildFileUrl(SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER, heroFileName)
-          .catch((err) => { console.warn('[home] hero image URL failed', err); return null; })
-      : Promise.resolve(null),
-    bannerFileName
-      ? buildFileUrl(SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER, bannerFileName)
-          .catch((err) => { console.warn('[home] banner image URL failed', err); return null; })
-      : Promise.resolve(null),
-    aboutFileName
-      ? buildFileUrl(SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER, aboutFileName)
-          .catch((err) => { console.warn('[home] about image URL failed', err); return null; })
-      : Promise.resolve(null),
-  ]);
+  // Each is null when its key is blank or unresolvable. Hero and banner then
+  // stay hidden; the about image falls back to its placeholder.
+  const [heroImageSrc, bannerImageSrc, aboutImageSrc, startImageSrc] = await Promise.all(
+    ['home.hero.image', 'home.banner.image', 'home.about.image', 'home.resources.start.image']
+      .map((key) => siteContentImageUrl(t, key)),
+  );
 
   // ---------------------------------------------------------------------------
   // Banner band (full-width, hidden when no image is set)
@@ -182,7 +172,7 @@ export default defineRoute(async (config) => {
     const buildLayer = (item) =>
       new Container(
         [
-          new Image(item.src, { class: 'carousel-layer__img', alt: item.title }),
+          new FallbackImage(item.src, { class: 'carousel-layer__img', alt: item.title }, MISSION_IMAGE_PLACEHOLDER),
           new Container(
             [
               new Text(item.title, { type: 'span', class: 'carousel-layer__title' }),
@@ -243,55 +233,114 @@ export default defineRoute(async (config) => {
     return dot > 0 ? name.slice(0, dot) : name;
   };
 
-  const buildResourceCard = (r) => {
-    const note = r.ext.toUpperCase() + (r.size ? ', ' + formatBytes(r.size) : '');
-    return new Container(
-      [
-        new Container([], { class: 'resource-card__icon' }),
-        new Container(
-          [
-            new Text(escapeHtml(nameWithoutExt(r.name)), { type: 'span', class: 'resource-card__title' }),
-            new Text(note, { type: 'span', class: 'resource-card__note' }),
-          ],
-          { class: 'resource-card__text' },
-        ),
-      ],
-      {
-        class: 'resource-card surface',
-        onClickHandler: () => window.open(r.url, '_blank', 'noopener'),
-      },
-    );
+  // One clickable resource row: icon, title (already escaped) and a short note.
+  // icon: 'file' (documents), 'link' (external links) or 'image' (pop-up).
+  const buildResourceCard = ({ title, note, icon, onClick }) => new Container(
+    [
+      new Container([], { class: `resource-card__icon resource-card__icon--${icon}` }),
+      new Container(
+        [
+          new Text(title, { type: 'span', class: 'resource-card__title' }),
+          new Text(note, { type: 'span', class: 'resource-card__note' }),
+        ],
+        { class: 'resource-card__text' },
+      ),
+    ],
+    { class: 'resource-card surface', onClickHandler: onClick },
+  );
+
+  const openInNewTab = (url) => () => window.open(url, '_blank', 'noopener');
+
+  // Configured external link; null (item hidden) while its URL is blank.
+  const linkResource = (labelKey, urlKey) => {
+    const url = t.raw(urlKey).trim();
+    return url
+      ? buildResourceCard({ title: t(labelKey), note: 'Link', icon: 'link', onClick: openInNewTab(url) })
+      : null;
   };
 
-  const resourceListItems = (() => {
-    if (resourceFiles === null) {
-      return [new Text('Resources are unavailable right now.', { type: 'p', class: 'intro__body' })];
+  // "How to start" pop-up showing the configured image from the resources
+  // folder. Created and mounted on first open: a standalone Dialog needs a
+  // containerSelector and a lazy mount, or it never reaches the DOM.
+  let startDialog = null;
+  const openStartDialog = () => {
+    if (!startDialog) {
+      // The image goes in after the first mount: the framework Image looks up
+      // its <img> when rendered, which fails (and warns) while the Dialog is
+      // still detached.
+      const startBody = new Container([], { class: 'start-guide' });
+      startDialog = new Dialog({
+        containerSelector: '#root',
+        class: 'start-guide-dialog',
+        title: t('home.resources.start.label'),
+        content: startBody,
+        footer: new Container(
+          [new Button('Close', { variant: 'secondary', onClickHandler: () => startDialog.close() })],
+          { class: 'manage-dialog-footer' },
+        ),
+        variant: 'info',
+      });
+      startDialog.render();
+      startBody.children = [
+        new Image(startImageSrc, { class: 'start-guide__image', alt: t('home.resources.start.label') }),
+      ];
     }
-    if (resourceFiles.length === 0) {
-      return [new Text('No resources available yet.', { type: 'p', class: 'intro__body' })];
-    }
-    return resourceFiles.map(buildResourceCard);
-  })();
+    if (!startDialog.isAlive) startDialog.render();
+    startDialog.open();
+  };
+  config.onCleanup(() => startDialog?.remove());
+
+  // Documents: every file in the resources folder except the pop-up image.
+  const startFileName = t.raw('home.resources.start.image').trim().toLowerCase();
+  const documentFiles = (resourceFiles || []).filter((f) => f.name.toLowerCase() !== startFileName);
+
+  const resourceListItems = [
+    linkResource('home.resources.procedures.label', 'home.resources.procedures.url'),
+    startImageSrc
+      ? buildResourceCard({ title: t('home.resources.start.label'), note: 'Image', icon: 'image', onClick: openStartDialog })
+      : null,
+    linkResource('home.resources.newsletter.label', 'home.resources.newsletter.url'),
+    ...documentFiles.map((f) => buildResourceCard({
+      title: escapeHtml(nameWithoutExt(f.name)),
+      note: f.ext.toUpperCase() + (f.size ? ', ' + formatBytes(f.size) : ''),
+      icon: 'file',
+      onClick: openInNewTab(f.url),
+    })),
+  ].filter(Boolean);
+
+  if (resourceFiles === null) {
+    resourceListItems.push(new Text('Documents are unavailable right now.', { type: 'p', class: 'intro__body' }));
+  } else if (resourceListItems.length === 0) {
+    resourceListItems.push(new Text('No resources available yet.', { type: 'p', class: 'intro__body' }));
+  }
 
   // ---------------------------------------------------------------------------
   // Intro band -- about box + resources aside
   // ---------------------------------------------------------------------------
 
-  const aboutImageSrcFinal = aboutImageSrc || ABOUT_PLACEHOLDER;
-  const aboutImage = new Image(aboutImageSrcFinal, { class: 'intro__about-image', alt: '' });
+  const aboutImage = new FallbackImage(aboutImageSrc, { class: 'intro__about-image', alt: '' }, ABOUT_PLACEHOLDER);
+
+  // Card with a heading and paragraphs from SiteContent (plus optional extras).
+  const textCard = (titleKey, bodyKey, extras = []) => new Container(
+    [
+      new Text(t(titleKey), { type: 'h2', class: 'section-title' }),
+      ...toParagraphs(t(bodyKey)).map((p) => new Text(p, { type: 'p', class: 'intro__body' })),
+      ...extras,
+    ],
+    { class: 'intro__main surface' },
+  );
 
   const introBand = new Container(
     [
       new Container(
         [
+          // Left column: about box with the volunteering box right below it.
           new Container(
             [
-              new Text('About the platform', { type: 'span', class: 'eyebrow' }),
-              new Text(t('home.about.title'), { type: 'h2', class: 'section-title' }),
-              ...toParagraphs(t('home.about.body')).map((p) => new Text(p, { type: 'p', class: 'intro__body' })),
-              aboutImage,
+              textCard('home.about.title', 'home.about.body', [aboutImage]),
+              textCard('home.volunteering.title', 'home.volunteering.body'),
             ],
-            { class: 'intro__main surface' },
+            { class: 'intro__stack' },
           ),
           new Container(
             [

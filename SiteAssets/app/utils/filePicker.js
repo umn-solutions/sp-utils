@@ -192,6 +192,7 @@ export function pickFile({ accept = '', maxSizeBytes } = {}) {
       try {
         _validateFile(file, accept, maxSizeBytes);
       } catch (err) {
+        console.warn('[filePicker.pickFile] file rejected', { name: file.name, err });
         reject(err);
         return;
       }

@@ -32,7 +32,7 @@ const _folderCache = new Map();
  *      segments cannot corrupt the query string.
  *
  * Usage:
- *   const p = _encodeODataParam('/site/Shared Documents/media');
+ *   const p = _encodeODataParam('/site/SiteAssets/media');
  *   const url = `${base}/_api/web/GetFolderByServerRelativeUrl(@p)/Files?@p='${p}'`;
  *
  * @param {string} serverRelativePath - Decoded server-relative path string.
@@ -46,8 +46,8 @@ function _encodeODataParam(serverRelativePath) {
  * Resolves the server-relative root folder URL for a document library by its display title.
  * Result is memoised per title for the lifetime of the page.
  *
- * @param {string} libraryTitle - The SharePoint display title of the library (e.g. 'Team Documents').
- * @returns {Promise<string>} Server-relative URL, e.g. '/site/Shared Documents'.
+ * @param {string} libraryTitle - The SharePoint display title of the library (e.g. 'Site Assets').
+ * @returns {Promise<string>} Server-relative URL, e.g. '/site/SiteAssets'.
  */
 function _resolveLibraryRoot(libraryTitle) {
   const cached = _rootCache.get(libraryTitle);
@@ -240,7 +240,7 @@ export async function buildFileUrl(libraryTitle, subPath, fileName) {
     throw err;
   }
 
-  // SP returns ServerRelativeUrl decoded (e.g. '/site/Shared Documents').
+  // SP returns ServerRelativeUrl decoded (e.g. '/sites/hr/Shared Documents', with spaces).
   // Encode every segment so the resulting href/src is a valid URL.
   const encodedRoot = root.split('/').map(encodeURIComponent).join('/');
   const parts = [encodedRoot];
@@ -300,14 +300,13 @@ export async function ensureFolder(libraryTitle, subPath) {
     const promise = _ensureOneFolder(folderPath);
     _folderCache.set(folderPath, promise);
 
-    // Evict on failure so the next call retries from the network.
-    promise.catch(() => {
-      _folderCache.delete(folderPath);
-    });
-
     try {
       await promise;
     } catch (err) {
+      // Evict on failure so the next call retries from the network. This
+      // reaction was registered first, so it runs before any concurrent
+      // caller awaiting the cached promise checks the cache.
+      _folderCache.delete(folderPath);
       console.error('[documents.ensureFolder] failed to ensure folder segment', { folderPath, err });
       throw err;
     }
@@ -391,6 +390,7 @@ export async function uploadFile(libraryTitle, subPath, file, { fileName, overwr
   } catch (jqXHR) {
     // On a 403 digest-expired response, refresh once and retry.
     if (jqXHR && jqXHR.status === 403 && /security validation/i.test(jqXHR.responseText ?? '')) {
+      console.warn('[documents.uploadFile] request digest expired, refreshing and retrying', { name, jqXHR });
       let freshDigest;
       try {
         freshDigest = await refreshRequestDigest();

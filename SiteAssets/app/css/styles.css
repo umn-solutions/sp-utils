@@ -10,6 +10,8 @@
   --size-section-title: clamp(1.5rem, 2vw + 0.5rem, 2rem);
   --content-maxw: 1120px;
   --icon-file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M5 3h9l5 5v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 1.5V9h4.5z'/%3E%3C/svg%3E");
+  --icon-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3z'/%3E%3C/svg%3E");
+  --icon-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z'/%3E%3C/svg%3E");
   --surface-page: #F3EEE2;
   /* --surface-card shares the sand hue family (#F3EEE2) but sits at higher
      lightness, giving a gentle figure/ground lift without the harshness of
@@ -220,7 +222,7 @@
 /* Nav link typography + bottom-border indicator. */
 .app-nav__link {
   font-size: 0.8125rem;
-  font-weight: var(--font-weight-regular, 400);
+  font-weight: var(--font-weight-regular);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-fg-primary);
@@ -593,6 +595,14 @@
   align-items: start;
 }
 
+/* Left column of the intro grid: the about box with the volunteering box
+   stacked right below it, both at the column width. */
+.intro__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
 /* Card panel for the left column of the intro grid. Surface look comes from
    the .surface utility class added in markup. Wider column + extra lateral
    padding by request -- this specific card only. */
@@ -668,6 +678,16 @@
   mask: var(--icon-file) center / contain no-repeat;
 }
 
+.resource-card__icon--link {
+  -webkit-mask-image: var(--icon-link);
+  mask-image: var(--icon-link);
+}
+
+.resource-card__icon--image {
+  -webkit-mask-image: var(--icon-image);
+  mask-image: var(--icon-image);
+}
+
 .resource-card__text { display: flex; flex-direction: column; gap: 2px; }
 
 .resource-card__title { font-weight: var(--font-weight-semibold); color: var(--color-fg-primary); }
@@ -681,6 +701,27 @@
 
 @media (max-width: 880px) {
   .intro__grid { grid-template-columns: 1fr; }
+}
+
+/* "How to start" pop-up (home Resources). The framework modal adds a margin
+   on top of its translate(-50%) centering, which pushes it right; drop it. */
+.nofbiz__dialog.start-guide-dialog {
+  margin: 0;
+}
+
+/* Body width drives the dialog width; the image fits inside it. */
+.start-guide {
+  width: min(960px, 75vw);
+}
+
+.start-guide__image img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius-lg);
 }
 
 /* -----------------------------------------------------------------------
@@ -1040,23 +1081,31 @@
   width: 100%;
 }
 
-/* Contact box card: surface look, left-aligned, capped width. */
+/* Contact box card: surface look, spans the shell like the homepage
+   figures card (.figures__grid-wrap). Content centered. */
 .footer-contact {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--space-m);
-  padding: var(--space-xl) var(--space-xxl);
-  max-width: 540px;
+  padding: var(--space-xl);
+  text-align: center;
 }
 
 .footer-contact__title {
   margin: 0;
   font-size: var(--font-size-500);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
   color: var(--color-fg-primary);
 }
 
+/* Body line: lead text and the email link side by side, wrapping when narrow. */
 .footer-contact__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.4em;
   margin: 0;
   font-size: var(--font-size-400);
   color: var(--color-fg-secondary);
@@ -1075,8 +1124,11 @@
   padding: 0;
   width: auto;
   justify-content: flex-start; /* SPARC button base sets place-content:center; left-align the label */
+  min-height: 0;
   color: var(--color-brand-primary);
   font-size: var(--font-size-400);
+  font-weight: var(--font-weight-regular);
+  line-height: inherit;
   text-decoration: underline;
   cursor: pointer;
 }

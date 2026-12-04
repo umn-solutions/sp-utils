@@ -4,9 +4,7 @@ import {
   Image,
   LinkButton,
 } from '../libs/nofbiz/nofbiz.base.js';
-import { loadSiteContent } from './siteContent.js';
-import { buildFileUrl } from './documents.js';
-import { SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER } from './constants.js';
+import { loadSiteContent, siteContentImageUrl } from './siteContent.js';
 
 // Module-level memoised promise -- resolved at most once per page lifetime.
 // loadSiteContent never rejects (falls back to defaults on SP failure),
@@ -41,20 +39,29 @@ async function _fillFooter(footer) {
 
     const emailRaw = t.raw('footer.contact.email').trim();
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw);
+    const bodyText = t.raw('footer.contact.text').trim();
 
-    const contactChildren = [
-      new Text(t('footer.contact.title'), { type: 'h3', class: 'footer-contact__title' }),
-      new Text(t('footer.contact.text'), { type: 'p', class: 'footer-contact__body' }),
-    ];
-
+    // Body line: "<text> <email link>" on one line, wrapping on narrow screens.
+    const bodyLine = [];
+    if (bodyText) {
+      bodyLine.push(new Text(t('footer.contact.text'), { type: 'span' }));
+    }
     if (isEmail) {
-      contactChildren.push(
-        new LinkButton(t('footer.contact.email'), `mailto:${emailRaw}`, {
+      bodyLine.push(
+        new LinkButton(t('footer.contact.linkText') || t('footer.contact.email'), `mailto:${emailRaw}`, {
           class: 'footer-contact__email',
         }),
       );
     }
 
+    const contactChildren = [
+      new Text(t('footer.contact.title'), { type: 'h3', class: 'footer-contact__title' }),
+    ];
+    if (bodyLine.length > 0) {
+      contactChildren.push(new Container(bodyLine, { class: 'footer-contact__body' }));
+    }
+
+    // Same box as the homepage figures card: a .surface spanning the shell.
     const contactBand = new Container(
       [
         new Container(
@@ -67,22 +74,11 @@ async function _fillFooter(footer) {
 
     // --- Program sign-off band ---
 
-    const imageFileName = t.raw('footer.program.image').trim();
-    let programInner;
-
-    if (imageFileName) {
-      let imageSrc = '';
-      try {
-        imageSrc = await buildFileUrl(SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER, imageFileName);
-      } catch (err) {
-        console.warn('[footer] program image URL resolution failed', { imageFileName, err });
-      }
-      programInner = imageSrc
-        ? new Image(imageSrc, { class: 'footer-program__image', alt: t('footer.program.text') })
-        : new Text(t('footer.program.text'), { type: 'span', class: 'footer-program__text' });
-    } else {
-      programInner = new Text(t('footer.program.text'), { type: 'span', class: 'footer-program__text' });
-    }
+    // Program image when configured and resolvable, else the program text.
+    const imageSrc = await siteContentImageUrl(t, 'footer.program.image');
+    const programInner = imageSrc
+      ? new Image(imageSrc, { class: 'footer-program__image', alt: t('footer.program.text') })
+      : new Text(t('footer.program.text'), { type: 'span', class: 'footer-program__text' });
 
     const programBand = new Container(
       [

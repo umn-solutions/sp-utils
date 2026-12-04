@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" font-family="Segoe UI, Arial, sans-serif">
+  <!-- Local sample for the "How to start" pop-up. Replace on the server via Admin, Homepage, Resources. -->
+  <rect width="800" height="450" rx="16" fill="#F8F5EE"/>
+  <text x="400" y="70" text-anchor="middle" font-size="30" font-weight="700" fill="#242424">How to start volunteering</text>
+  <g font-size="20" fill="#3A3A3A" text-anchor="middle">
+    <circle cx="160" cy="200" r="56" fill="#00965D"/>
+    <text x="160" y="214" font-size="40" font-weight="700" fill="#F8F5EE">1</text>
+    <text x="160" y="300">Browse missions</text>
+    <text x="160" y="328" font-size="16" fill="#616161">Find a cause you care about</text>
+    <circle cx="400" cy="200" r="56" fill="#00965D"/>
+    <text x="400" y="214" font-size="40" font-weight="700" fill="#F8F5EE">2</text>
+    <text x="400" y="300">Register</text>
+    <text x="400" y="328" font-size="16" fill="#616161">Pick a mission and sign up</text>
+    <circle cx="640" cy="200" r="56" fill="#00965D"/>
+    <text x="640" y="214" font-size="40" font-weight="700" fill="#F8F5EE">3</text>
+    <text x="640" y="300">Take part</text>
+    <text x="640" y="328" font-size="16" fill="#616161">Show up and make a difference</text>
+  </g>
+  <text x="400" y="400" text-anchor="middle" font-size="14" fill="#8A8A8A">Sample image for local development</text>
+</svg>

@@ -1,5 +1,8 @@
 // Single source of truth for site content defaults and placements.
-// No imports -- must be loadable by Node without external dependencies.
+// Imports only constants.js (itself import-free), so Node can load it without
+// external dependencies (scripts/build-site-content-seed.mjs).
+
+import { ORG_NAME, ORG_CONTACT_NAME, ORG_CONTACT_EMAIL, HOME_RESOURCES_FOLDER } from './constants.js';
 //
 // Each entry carries:
 //   text      - default value used when the SP list row is absent or blank
@@ -7,6 +10,8 @@
 //   label     - short editor-facing label for the field
 //   kind      - 'text' | 'multiline' | 'image' | 'email' | 'url'
 //   group     - logical section in the Homepage editor UI
+//   folder    - image kind only: Site Assets subfolder holding the file
+//               (defaults to HOME_MEDIA_FOLDER when absent)
 //
 // The seed generator (scripts/build-site-content-seed.mjs) only reads
 // `text` and `placement`; the extra fields are ignored there.
@@ -89,6 +94,70 @@ export const SITE_CONTENT = {
     group: 'About box',
   },
   // -------------------------------------------------------------------------
+  // Volunteering box (intro band, below the about box)
+  // -------------------------------------------------------------------------
+  'home.volunteering.title': {
+    text: 'What is Volunteering?',
+    placement: 'Home page > Box below About the platform > Heading',
+    label: 'Volunteering heading',
+    kind: 'text',
+    group: 'Volunteering box',
+  },
+  'home.volunteering.body': {
+    text: `${ORG_NAME} wants to do its part and contribute to the 1M2H goal with 20.000 Volunteering Hours, in 2026! Volunteering is the bridge between our corporate values and real-world change.`,
+    placement: 'Home page > Box below About the platform > Body text (leave a blank line between paragraphs)',
+    label: 'Volunteering body',
+    kind: 'multiline',
+    group: 'Volunteering box',
+  },
+  // -------------------------------------------------------------------------
+  // Resources (intro band aside): two links and a pop-up image, listed
+  // above the documents found in the resources folder
+  // -------------------------------------------------------------------------
+  'home.resources.procedures.label': {
+    text: 'What to Know Before Volunteering',
+    placement: 'Home page > Resources > First item (volunteering procedures link) > Text',
+    label: 'Procedures link text',
+    kind: 'text',
+    group: 'Resources',
+  },
+  'home.resources.procedures.url': {
+    text: '',
+    placement: 'Home page > Resources > First item > Volunteering procedures URL, opens in a new tab (leaving blank hides the item)',
+    label: 'Procedures link URL',
+    kind: 'url',
+    group: 'Resources',
+  },
+  'home.resources.start.label': {
+    text: 'Find out how to start Volunteering',
+    placement: 'Home page > Resources > Second item (opens a pop-up with an image) > Text',
+    label: 'Getting started text',
+    kind: 'text',
+    group: 'Resources',
+  },
+  'home.resources.start.image': {
+    text: '',
+    placement: 'Home page > Resources > Second item > Image shown in the pop-up, stored in Site Assets/public/homepage/resources and left out of the document list (leaving blank hides the item)',
+    label: 'Getting started image',
+    kind: 'image',
+    folder: HOME_RESOURCES_FOLDER,
+    group: 'Resources',
+  },
+  'home.resources.newsletter.label': {
+    text: 'Volunteering newsletter',
+    placement: 'Home page > Resources > Third item (newsletter link) > Text',
+    label: 'Newsletter link text',
+    kind: 'text',
+    group: 'Resources',
+  },
+  'home.resources.newsletter.url': {
+    text: '',
+    placement: 'Home page > Resources > Third item > Newsletter URL, opens in a new tab (leaving blank hides the item)',
+    label: 'Newsletter link URL',
+    kind: 'url',
+    group: 'Resources',
+  },
+  // -------------------------------------------------------------------------
   // Impact figures band
   // -------------------------------------------------------------------------
   'home.figures.title': {
@@ -109,24 +178,31 @@ export const SITE_CONTENT = {
   // Footer -- contact box
   // -------------------------------------------------------------------------
   'footer.contact.title': {
-    text: 'Have questions?',
-    placement: 'Footer > Contact box > Title',
+    text: "You've explored the Portal but still have questions?",
+    placement: 'Footer > Contact box > Title (bold)',
     label: 'Contact box title',
     kind: 'text',
     group: 'Footer contact',
   },
   'footer.contact.text': {
-    text: 'Our team is happy to help. Contact us:',
-    placement: 'Footer > Contact box > Body text shown above the contact email link',
+    text: 'Contact us.',
+    placement: 'Footer > Contact box > Text shown before the contact email link, on the same line',
     label: 'Contact box body',
-    kind: 'multiline',
+    kind: 'text',
     group: 'Footer contact',
   },
   'footer.contact.email': {
-    text: 'volunteering@example.com',
-    placement: 'Footer > Contact box > Contact email address (shown as a mailto link; leave blank to hide the link)',
+    text: ORG_CONTACT_EMAIL,
+    placement: 'Footer > Contact box > Contact email address (where the contact link sends the email)',
     label: 'Contact email',
     kind: 'email',
+    group: 'Footer contact',
+  },
+  'footer.contact.linkText': {
+    text: ORG_CONTACT_NAME,
+    placement: 'Footer > Contact box > Text of the contact email link',
+    label: 'Contact link text',
+    kind: 'text',
     group: 'Footer contact',
   },
   // -------------------------------------------------------------------------

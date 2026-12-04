@@ -1,7 +1,6 @@
 import {
   Text,
   Container,
-  Image,
   Button,
   ComboBox,
   Modal,
@@ -10,7 +9,6 @@ import {
   SiteApi,
   CurrentUser,
   FormField,
-  TextInput,
   TextArea,
   CheckBox,
   FieldLabel,
@@ -30,6 +28,8 @@ import {
   MISSION_IMAGE_PLACEHOLDER,
   getAllMissions,
 } from '../../../utils/missions.js';
+import { FallbackImage } from '../../../utils/fallbackImage.js';
+import { sdgTags } from '../utils/card.js';
 import { MISSION_SECTIONS, MISSION_FIELDS } from '../../../utils/missionFields.js';
 import {
   REG_STATUSES,
@@ -528,11 +528,7 @@ export default defineRoute(async (config) => {
     { class: 'detail-hero-meta' },
   );
 
-  // SDG tags
-  const tagSpans = [];
-  if (item.SDG1) tagSpans.push(new Text(String(item.SDG1), { type: 'span', class: 'mission-tag' }));
-  if (item.SDG2) tagSpans.push(new Text(String(item.SDG2), { type: 'span', class: 'mission-tag' }));
-  if (item.SDG3) tagSpans.push(new Text(String(item.SDG3), { type: 'span', class: 'mission-tag' }));
+  const tagSpans = sdgTags(item);
 
   const orgName = String(item.OrganizationName || '').trim();
 
@@ -554,10 +550,10 @@ export default defineRoute(async (config) => {
   const heroImageBand = hasHeroImg
     ? new Container(
         [
-          new Image(heroImg, {
+          new FallbackImage(heroImg, {
             class: 'detail-hero-cover',
             alt: title || 'Mission image',
-          }),
+          }, MISSION_IMAGE_PLACEHOLDER),
         ],
         { class: 'detail-hero-cover-wrap shell' },
       )

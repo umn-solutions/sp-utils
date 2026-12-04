@@ -422,7 +422,9 @@ export default defineRoute(async (config) => {
     return map;
   };
 
+  // Returns false when loading failed (the error toast is already shown).
   const reload = async () => {
+    let loaded = true;
     try {
       const [missions, regs] = await Promise.all([
         missionsList.getItems(),
@@ -435,9 +437,10 @@ export default defineRoute(async (config) => {
       Toast.error(err && err.message ? err.message : 'Failed to load missions.');
       allMissions = [];
       regCounts = new Map();
+      loaded = false;
     }
-    if (!tableWrap.isAlive) return;
-    renderTable();
+    if (tableWrap.isAlive) renderTable();
+    return loaded;
   };
 
   // -------------------------------------------------------------------------
@@ -464,8 +467,8 @@ export default defineRoute(async (config) => {
     refreshBtn.isLoading = true;
     const toastRef = Toast.loading('Refreshing...');
     try {
-      await reload();
-      toastRef.success('Refreshed.');
+      if (await reload()) toastRef.success('Refreshed.');
+      else toastRef.dismiss();
     } catch (err) {
       console.error('[admin/missions] refresh failed', err);
       toastRef.error(err && err.message ? err.message : 'Refresh failed.');

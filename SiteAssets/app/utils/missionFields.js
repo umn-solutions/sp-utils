@@ -18,7 +18,7 @@
 // cell: null have no Excel equivalent and are managed via the admin UI.
 // ---------------------------------------------------------------------------
 
-import { SDG_GOALS } from './sdgs.js';
+import { SDG_GOALS, MISSION_SDG_FIELDS } from './sdgs.js';
 
 /**
  * Ordered list of field sections.
@@ -99,30 +99,15 @@ export const MISSION_FIELDS = [
     cell: 'C17',
   },
   // C18 intentionally skipped per template layout
-  {
-    spField: 'SDG1',
-    label: 'SDG 1',
+  // SDG 1-3: template cells C19-C21
+  ...MISSION_SDG_FIELDS.map((spField, i) => ({
+    spField,
+    label: `SDG ${i + 1}`,
     section: 'overview',
     kind: 'choice',
-    cell: 'C19',
+    cell: `C${19 + i}`,
     options: ['', ...SDG_GOALS],
-  },
-  {
-    spField: 'SDG2',
-    label: 'SDG 2',
-    section: 'overview',
-    kind: 'choice',
-    cell: 'C20',
-    options: ['', ...SDG_GOALS],
-  },
-  {
-    spField: 'SDG3',
-    label: 'SDG 3',
-    section: 'overview',
-    kind: 'choice',
-    cell: 'C21',
-    options: ['', ...SDG_GOALS],
-  },
+  })),
   {
     spField: 'SDGOther',
     label: 'SDG (other / free text)',

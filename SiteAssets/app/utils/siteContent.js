@@ -1,5 +1,7 @@
 import { SiteApi, escapeHtml } from '../libs/nofbiz/nofbiz.base.js';
 import { SITE_CONTENT_LIST, SITE_CONTENT } from './siteContentDefaults.js';
+import { SITE_ASSETS_LIBRARY_TITLE, HOME_MEDIA_FOLDER } from './constants.js';
+import { buildFileUrl } from './documents.js';
 
 /**
  * Loads site content from the SiteContent list and returns a synchronous getter.
@@ -90,6 +92,27 @@ export async function loadSiteContent(prefix) {
 export function toParagraphs(text) {
   if (!text) return [];
   return text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+}
+
+/**
+ * Resolves the file named by a SiteContent image key to its URL, in the
+ * key's Site Assets folder (SITE_CONTENT[key].folder, else HOME_MEDIA_FOLDER).
+ * Never rejects: returns null when the file name is blank or the URL cannot
+ * be built (logged).
+ *
+ * @param {Function} t - Getter returned by loadSiteContent (uses t.raw).
+ * @param {string} key - SiteContent key of kind 'image'.
+ * @returns {Promise<string|null>}
+ */
+export async function siteContentImageUrl(t, key) {
+  const fileName = t.raw(key).trim();
+  if (!fileName) return null;
+  try {
+    return await buildFileUrl(SITE_ASSETS_LIBRARY_TITLE, SITE_CONTENT[key]?.folder || HOME_MEDIA_FOLDER, fileName);
+  } catch (err) {
+    console.warn('[siteContent] image URL resolution failed', { key, fileName, err });
+    return null;
+  }
 }
 
 /**

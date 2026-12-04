@@ -455,8 +455,10 @@
   .my-mission-info {
     flex: 1 1 calc(100% - 72px - var(--space-m));
   }
+  /* Own row under the info column; the basis subtracts the indent so the
+     button does not run past the card edge. */
   .my-mission-link {
-    flex: 0 0 100%;
+    flex: 0 0 calc(100% - 72px - var(--space-m));
     margin-left: calc(72px + var(--space-m));
   }
 }

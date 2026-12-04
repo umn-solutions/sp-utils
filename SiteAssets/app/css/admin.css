@@ -30,9 +30,11 @@
 
 .admin-header-band__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sNudge);
   align-items: flex-start;
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 .admin-workspace-band {

@@ -17,11 +17,12 @@
  *   The app should display an instant preview using readAsDataUrl() on the
  *   original File object instead.
  *
- *   Files physically present under site/SiteAssets/setup/mock-library/... ARE served by
- *   Live Server at their server-relative URL and can be used as <img src>.
- *   The 8 sample SVG illustrations under site/SiteAssets/setup/mock-library/media/missions/
- *   fall into this category: the file-listing handler returns them as if they
- *   were retrieved from SharePoint, and Live Server serves the actual bytes.
+ *   Files physically present under site/SiteAssets/... ARE served by Live
+ *   Server at their server-relative URL and can be used as <img src>. The
+ *   sample mission images in site/SiteAssets/media/missions/ (the ImageFile
+ *   values of the missions in setup/mockData.js) fall into this category: the
+ *   file-listing handler returns them as if they were retrieved from
+ *   SharePoint, and Live Server serves the actual bytes.
  *
  * HOW TO TEST THE ABOUT IMAGE LOCALLY:
  *   1. Place any image in site/SiteAssets/media/ (e.g. about.svg).
@@ -55,26 +56,37 @@
     return d.promise();
   }
 
+  // Request body as an object (spPOST / spMERGE send JSON strings).
+  function parseBody(settings) {
+    return typeof settings.data === 'string' ? JSON.parse(settings.data) : (settings.data || {});
+  }
+
   // -------------------------------------------------------------------------
   // Shared fixture data
   // -------------------------------------------------------------------------
 
   var sitePath = new URL(_spPageContextInfo.webAbsoluteUrl).pathname; // e.g. '/site'
 
-  // The library root URL is deliberately different from the display title
-  // ("Team Documents" -> "/site/SiteAssets/setup/mock-library") to prove the app resolves
-  // it at runtime rather than hardcoding the URL segment.
-  var teamDocsRoot = sitePath + '/SiteAssets/setup/mock-library';
-
-  // Site Assets library maps to the real SiteAssets directory served by Live Server.
+  // Site Assets library maps to the real SiteAssets directory served by Live
+  // Server -- the same layout as on SharePoint, where all portal media lives in
+  // the Site Assets library (media/, media/missions/, public/homepage/resources/).
   var siteAssetsRoot = sitePath + '/SiteAssets';
 
   var resourcesPath = siteAssetsRoot + '/public/homepage/resources';
-  var missionsPath  = teamDocsRoot + '/media/missions';
+  var missionsPath  = siteAssetsRoot + '/media/missions';
   var now = new Date().toISOString();
 
   // Sample resources returned for the public/homepage/resources folder.
+  // The documents are listing-only (no file behind them). The SVG is a real
+  // file in site/SiteAssets/public/homepage/resources/: the "How to start"
+  // pop-up image named by the home.resources.start.image row in mockData.js.
   var sampleResources = [
+    {
+      Name: 'how-to-start-volunteering.svg',
+      ServerRelativeUrl: resourcesPath + '/how-to-start-volunteering.svg',
+      Length: '1429',
+      TimeLastModified: now,
+    },
     {
       Name: 'Volunteer handbook.pdf',
       ServerRelativeUrl: resourcesPath + '/Volunteer handbook.pdf',
@@ -101,19 +113,17 @@
     },
   ];
 
-  // Physical sample SVG files for media/missions (served by Live Server).
-  // These reflect the files at site/SiteAssets/setup/mock-library/media/missions/sample-N.svg.
+  // Physical sample images in site/SiteAssets/media/missions/ (served by Live
+  // Server): one per distinct ImageFile in the sample dataset (setup/mockData.js),
+  // so the listing never drifts from the files the dataset references.
   var sampleMissions = (function () {
-    var names = [
-      'sample-1.svg',
-      'sample-2.svg',
-      'sample-3.svg',
-      'sample-4.svg',
-      'sample-5.svg',
-      'sample-6.svg',
-      'sample-7.svg',
-      'sample-8.svg',
-    ];
+    var datasetMissions = (window.SPARC_MOCK_LISTS && window.SPARC_MOCK_LISTS.Missions
+      && window.SPARC_MOCK_LISTS.Missions.items) || [];
+    var names = [];
+    datasetMissions.forEach(function (m) {
+      var name = String(m.ImageFile || '').trim();
+      if (name && names.indexOf(name) === -1) names.push(name);
+    });
     return names.map(function (name) {
       return {
         Name: name,
@@ -145,12 +155,10 @@
       this.add = function (v) { if (!this.has(v)) items.push(v); return this; };
     })();
     // Pre-populate with folders that physically exist in the dev fixture.
-    s.add(teamDocsRoot);
-    s.add(teamDocsRoot + '/media');
-    s.add(teamDocsRoot + '/media/missions');
-    // Site Assets -- homepage media and resources live here.
+    // Site Assets -- homepage media, mission images and resources live here.
     s.add(siteAssetsRoot);
     s.add(siteAssetsRoot + '/media');
+    s.add(missionsPath);
     s.add(siteAssetsRoot + '/public');
     s.add(siteAssetsRoot + '/public/homepage');
     s.add(siteAssetsRoot + '/public/homepage/resources');
@@ -161,7 +169,7 @@
   // Handler 1: Resolve library root by display title.
   //   GET .../_api/web/lists/getbytitle('<title>')/RootFolder?$select=...
   //
-  // Returns the server-relative root URL for 'Team Documents' and 'Site Assets'.
+  // Returns the server-relative root URL for 'Site Assets'.
   // Returns a 404-style error for any other title so the failure path is
   // testable.
   // -------------------------------------------------------------------------
@@ -175,10 +183,6 @@
       var url = settings.url || '';
       var m = url.match(/getbytitle\('([^']+)'\)/i);
       var title = m ? decodeURIComponent(m[1]).replace(/''/g, "'") : '';
-
-      if (title === 'Team Documents') {
-        return ok({ ServerRelativeUrl: teamDocsRoot });
-      }
 
       if (title === 'Site Assets') {
         return ok({ ServerRelativeUrl: siteAssetsRoot });
@@ -278,10 +282,7 @@
       return /\/_api\/web\/folders$/.test(url);
     },
     function (settings) {
-      var body = typeof settings.data === 'string'
-        ? JSON.parse(settings.data)
-        : (settings.data || {});
-      var folderPath = (body.ServerRelativeUrl || '').replace(/\/$/, '');
+      var folderPath = (parseBody(settings).ServerRelativeUrl || '').replace(/\/$/, '');
 
       if (!folderPath) {
         return fail(400, 'Missing ServerRelativeUrl in folder creation request');
@@ -391,4 +392,78 @@
       return ok(undefined);
     },
   );
+
+  // -------------------------------------------------------------------------
+  // Handler 7: Web-scoped user custom actions (setup app: Redirect Forms and
+  // the scan that detects it).
+  //   GET    .../_api/web/UserCustomActions?$select=...
+  //   POST   .../_api/web/UserCustomActions          { Name, Title, ... }
+  //   DELETE .../_api/web/UserCustomActions(guid'<id>')
+  // -------------------------------------------------------------------------
+
+  var _customActions = [];
+  var _nextCustomActionId = 1;
+
+  SPInterceptor.register(
+    'GET',
+    function (url) {
+      return /\/_api\/web\/UserCustomActions(\?|$)/i.test(url);
+    },
+    function () {
+      return ok({ value: _customActions.slice() });
+    },
+  );
+
+  SPInterceptor.register(
+    'POST',
+    function (url) {
+      return /\/_api\/web\/UserCustomActions$/i.test(url);
+    },
+    function (settings) {
+      var body = parseBody(settings);
+      var action = {
+        Id: '00000000-0000-0000-0000-' + ('000000000000' + (_nextCustomActionId++).toString(16)).slice(-12),
+        Name: body.Name || '',
+        Title: body.Title || '',
+        Location: body.Location || '',
+        Sequence: body.Sequence || 0,
+      };
+      _customActions.push(action);
+      return ok(action);
+    },
+  );
+
+  SPInterceptor.register(
+    'DELETE',
+    function (url) {
+      return /\/_api\/web\/UserCustomActions\(guid'/i.test(url);
+    },
+    function (settings) {
+      var m = (settings.url || '').match(/guid'([^']+)'/i);
+      var id = m ? m[1].toLowerCase() : '';
+      _customActions = _customActions.filter(function (a) { return a.Id !== id; });
+      return ok(undefined);
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // Handler 8: Site Assets library visibility (setup app: Hide SiteAssets).
+  //   GET   .../_api/web/getList('<web>/SiteAssets')?$select=Hidden
+  //   MERGE .../_api/web/getList('<web>/SiteAssets')   { Hidden: true|false }
+  // -------------------------------------------------------------------------
+
+  var _siteAssetsHidden = false;
+
+  function isSiteAssetsListUrl(url) {
+    return /\/_api\/web\/getList\('[^']*\/SiteAssets'\)/i.test(url);
+  }
+
+  SPInterceptor.register('GET', isSiteAssetsListUrl, function () {
+    return ok({ Hidden: _siteAssetsHidden });
+  });
+
+  SPInterceptor.register('MERGE', isSiteAssetsListUrl, function (settings) {
+    _siteAssetsHidden = parseBody(settings).Hidden === true;
+    return ok(undefined);
+  });
 }());

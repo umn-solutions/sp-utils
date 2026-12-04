@@ -12,7 +12,6 @@ import {
   SiteApi,
   Router,
   CurrentUser,
-  SystemError,
 } from '../../../libs/nofbiz/nofbiz.base.js';
 import { loadFromFile } from '../../../libs/nofbiz/nofbiz.excelparser.js';
 import { TEMPLATE_FIELDS, SECTIONS, VALUE_COL, buildItemSchema } from '../utils/templateMap.js';
@@ -137,7 +136,7 @@ export default defineRoute(async (config) => {
     });
     importRoot.children = new Card(
       [
-        new Text('Import Missions', { type: 'h2' }),
+        new Text('Choose a workbook', { type: 'h2' }),
         new Text('Select an Excel file (.xlsx or .xls) to import sheets into the Missions list.', { type: 'p' }),
         new Container(
           [
@@ -296,7 +295,8 @@ export default defineRoute(async (config) => {
   };
 
   const handleManualSheets = async (buffer, sheetInput, continueButton) => {
-    const raw = sheetInput.value ?? '';
+    // FormControl.value is the FormField; its .value is the typed text.
+    const raw = String(sheetInput.value.value ?? '');
     const sheetNames = raw.split(',').map((s) => s.trim()).filter(Boolean);
     if (sheetNames.length === 0) {
       Toast.error('Enter at least one sheet name.');
@@ -305,6 +305,9 @@ export default defineRoute(async (config) => {
     continueButton.isLoading = true;
     try {
       await processSheets(buffer, sheetNames);
+    } catch (err) {
+      console.error('[admin/import] handleManualSheets failed', err);
+      Toast.error(err && err.message ? err.message : 'Import failed.');
     } finally {
       if (continueButton.isAlive) continueButton.isLoading = false;
     }

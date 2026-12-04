@@ -39,9 +39,12 @@ export const SCHEMA = {
 
     { title: 'MissionName', indexed: true },
     { title: 'MissionDescription', multiline: true },
-    { title: 'SDG1' },
-    { title: 'SDG2' },
-    { title: 'SDG3' },
+    // No digits after a short prefix: SharePoint encodes names that look like
+    // cell references (SDG1 would become _x0053_DG1). Keep in sync with
+    // MISSION_SDG_FIELDS in app/utils/sdgs.js.
+    { title: 'SDGPrimary' },
+    { title: 'SDGSecondary' },
+    { title: 'SDGTertiary' },
     { title: 'SDGOther' },
     { title: 'StrategicPriority' },
 

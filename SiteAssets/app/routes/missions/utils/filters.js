@@ -1,5 +1,6 @@
 import { getMissionStatus } from '../../../utils/status.js';
 import { str } from './card.js';
+import { missionSdgs } from '../../../utils/sdgs.js';
 
 // ---------------------------------------------------------------------------
 // distinctSortedOptions
@@ -33,12 +34,8 @@ export function distinctSortedOptions(values) {
 export function buildMissionFilterOptions(items) {
   const statusOptions = distinctSortedOptions(items.map((i) => getMissionStatus(i)));
 
-  // SDG options: union of SDG1, SDG2, and SDG3 across all items.
-  const sdgOptions = distinctSortedOptions([
-    ...items.map((i) => i.SDG1),
-    ...items.map((i) => i.SDG2),
-    ...items.map((i) => i.SDG3),
-  ]);
+  // SDG options: union of every mission's goals.
+  const sdgOptions = distinctSortedOptions(items.flatMap(missionSdgs));
 
   const locationOptions = distinctSortedOptions(items.map((i) => i.MissionLocation));
 
@@ -56,7 +53,7 @@ export function buildMissionFilterOptions(items) {
 // search:       case-insensitive substring across Title, OrganizationName,
 //               MissionName, and MissionLocation.
 // status:       matches computed getMissionStatus result.
-// sdg:          item matches if any of SDG1/SDG2/SDG3 equals the value.
+// sdg:          item matches if any of its goals (MISSION_SDG_FIELDS) equals the value.
 // location:     exact match on MissionLocation.
 // organization: exact match on OrganizationName.
 // ---------------------------------------------------------------------------
@@ -75,7 +72,7 @@ export function missionMatches(item, { search, status, sdg, location, organizati
     if (!haystack.includes(searchTerm)) return false;
   }
   if (status && getMissionStatus(item) !== status) return false;
-  if (sdg && str(item.SDG1) !== sdg && str(item.SDG2) !== sdg && str(item.SDG3) !== sdg) return false;
+  if (sdg && !missionSdgs(item).includes(sdg)) return false;
   if (location && str(item.MissionLocation) !== location) return false;
   if (organization && str(item.OrganizationName) !== organization) return false;
   return true;

@@ -15,7 +15,7 @@ import { SiteApi, resolvePath, __dayjs } from '../libs/nofbiz/nofbiz.base.js';
 import {
   MISSIONS_LIST,
   REGISTRATIONS_LIST,
-  DOC_LIBRARY_TITLE,
+  SITE_ASSETS_LIBRARY_TITLE,
   MISSION_IMAGES_FOLDER,
 } from './constants.js';
 import { isMissionHidden, getMissionStatus, MISSION_STATUSES } from './status.js';
@@ -205,7 +205,7 @@ export function formatMissionDates(mission) {
 export async function missionImageUrl(mission) {
   if (!mission.ImageFile) return MISSION_IMAGE_PLACEHOLDER;
   try {
-    return await buildFileUrl(DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, String(mission.ImageFile));
+    return await buildFileUrl(SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, String(mission.ImageFile));
   } catch (err) {
     console.warn('[missions.missionImageUrl] buildFileUrl failed', { fileName: mission.ImageFile, err });
     return MISSION_IMAGE_PLACEHOLDER;
@@ -225,7 +225,7 @@ export async function missionImageUrl(mission) {
  */
 export async function uploadMissionImage(file, missionId) {
   const fileName = toSafeFileName(file.name, `mission-${missionId}`);
-  const result = await uploadFile(DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, file, { fileName });
+  const result = await uploadFile(SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, file, { fileName });
   return result.name;
 }
 
@@ -296,7 +296,7 @@ export async function deleteMissionCascade(mission) {
   // 3. Delete the image file (non-fatal -- 404 already handled by deleteFile).
   if (mission.ImageFile) {
     try {
-      await deleteFile(DOC_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, String(mission.ImageFile));
+      await deleteFile(SITE_ASSETS_LIBRARY_TITLE, MISSION_IMAGES_FOLDER, String(mission.ImageFile));
     } catch (err) {
       console.warn('[missions.deleteMissionCascade] image file delete failed (non-fatal)', {
         imageFile: mission.ImageFile,

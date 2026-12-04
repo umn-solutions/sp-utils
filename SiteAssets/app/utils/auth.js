@@ -22,8 +22,9 @@ export { ADMIN_GROUP };
 export function isAdmin(user) {
   try {
     if (user.accessLevel === ADMIN_ACCESS_LEVEL) return true;
-  } catch (_e) {
+  } catch (err) {
     // accessLevel throws CurrentUserNotInitialized; fall through to fallback
+    console.warn('[auth.isAdmin] accessLevel unavailable, checking groups instead', err);
   }
   try {
     const groups = user.get('groups');
@@ -34,7 +35,8 @@ export function isAdmin(user) {
       const title = g.Title || g.title || '';
       return title === ADMIN_GROUP;
     });
-  } catch (_e) {
+  } catch (err) {
+    console.warn('[auth.isAdmin] group check failed, treating user as non-admin', err);
     return false;
   }
 }

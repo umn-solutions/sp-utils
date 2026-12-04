@@ -25,6 +25,7 @@
 
 .admin-import-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sNudge);
   justify-content: flex-end;
 }

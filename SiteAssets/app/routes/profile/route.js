@@ -4,7 +4,6 @@ import {
   Card,
   Image,
   Button,
-  FormField,
   Toast,
   SiteApi,
   CurrentUser,
@@ -26,6 +25,7 @@ import {
   missionImageUrl,
   MISSION_IMAGE_PLACEHOLDER,
 } from '../../utils/missions.js';
+import { FallbackImage } from '../../utils/fallbackImage.js';
 import { getUserRegistrations, REG_STATUSES } from '../../utils/registrations.js';
 import { computeHours } from '../../utils/kpis.js';
 import { REGISTRATIONS_LIST, VOLUNTEER_HOURS_LIST, PROFILES_LIST } from '../../utils/constants.js';
@@ -593,7 +593,7 @@ export default defineRoute(async (config) => {
 
       const item = new Container(
         [
-          new Image(thumb, { class: 'my-mission-thumb', alt: '' }),
+          new FallbackImage(thumb, { class: 'my-mission-thumb', alt: '' }, MISSION_IMAGE_PLACEHOLDER),
           new Container(
             [
               new Container(
